@@ -16,7 +16,7 @@
     SW = innerWidth; SH = innerHeight;
     sw.width = SW * dpr; sw.height = SH * dpr;
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(140, SW * SH / 9000));
+    const n = Math.round(Math.min(140, SW * SH / (SW <= 640 ? 14000 : 9000)));
     dots = Array.from({ length: n }, () => ({
       x: Math.random() * SW, y: Math.random() * SH,
       vx: rand(-.2, .2), vy: rand(-.2, .2), r: rand(1.5, 4), c: pick(COLORS)
@@ -30,6 +30,8 @@
     if (reduced && !running) frame();
   }
   addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  // a finger leaves no cursor behind: let the dots go when it lifts
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType !== 'mouse') mouse.x = mouse.y = -9999; });
   document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
   document.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || touchDevice) return; // fireworks only with a mouse, never on phones/tablets
@@ -92,7 +94,7 @@
   const strip = document.getElementById('gallery-strip');
   document.querySelectorAll('.project[data-shots]').forEach(card => {
     const shots = card.dataset.shots.split(' ');
-    card.querySelector('.pics').textContent = shots.length > 1 ? `${shots.length} screenshots` : '1 screenshot';
+    card.querySelector('.pics').innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="m2 11.5 3.5-3.5 2.5 2.5 2-2 4 3.5"/></svg>${shots.length}<span> screenshot${shots.length > 1 ? 's' : ''}</span>`;
     const open = () => {
       document.getElementById('gallery-title').textContent = card.dataset.title;
       strip.replaceChildren(...shots.map(src => Object.assign(document.createElement('img'), { src, alt: card.dataset.title + ' screenshot' })));
@@ -176,6 +178,7 @@
     $refill.hidden = balance >= BET || inPlay > 0;
     try { localStorage.setItem('plinko-balance', balance); } catch (e) {}
   }
+  if (touchDevice) $last.textContent = 'Tap the board to play';
   showBalance();
   $refill.addEventListener('click', () => { balance += 100; $last.textContent = 'Here you go'; showBalance('up'); });
 
